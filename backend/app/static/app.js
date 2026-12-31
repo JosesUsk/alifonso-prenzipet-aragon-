@@ -4,7 +4,7 @@ const $ = (selector) => document.querySelector(selector);
 const authPanel = $("#auth-panel"), chatPanel = $("#chat-panel"), authForm = $("#auth-form");
 const authStatus = $("#auth-status"), chatStatus = $("#chat-status"), logoutButton = $("#logout");
 const messages = $("#messages"), chatForm = $("#chat-form"), messageInput = $("#message");
-const sendButton = $("#send-btn"), micButton = $("#mic-btn"), modeSelect = $("#mode");
+const sendButton = $("#send-btn"), micButton = $("#mic-btn"), modeSelect = $("#mode");\nconst voiceStartButton = $("#voice-start"), voiceStopButton = $("#voice-stop"), voiceStatus = $("#voice-status");\nlet voicePeer = null, voiceMicrophone = null, voiceEvents = null, voiceAudio = null;
 let supabase, conversationId = null, activeTab = "chat", languagePreference = "auto", conversationLanguage = "es";
 
 function status(node, text) { if (node) node.textContent = text || ""; }
@@ -48,6 +48,82 @@ function speak(text) {
   utterance.voice = voice;
   window.speechSynthesis.speak(utterance);
   return true;
+}
+function stopVoice() {
+  voiceMicrophone?.getTracks().forEach(track => track.stop());
+  voiceEvents?.close();
+  voicePeer?.close();
+  if (voiceAudio) { voiceAudio.pause(); voiceAudio.srcObject = null; }
+  voiceMicrophone = null; voiceEvents = null; voicePeer = null; voiceAudio = null;
+  if (voiceStartButton) voiceStartButton.disabled = false;
+  if (voiceStopButton) voiceStopButton.disabled = true;
+  status(voiceStatus, "Voz desconectada. El chat escrito sigue disponible.");
+}
+async function startVoice() {
+  if (!window.RTCPeerConnection || !navigator.mediaDevices?.getUserMedia) {
+    status(voiceStatus, "Este navegador no permite iniciar una llamada de voz. Usa HTTPS y un navegador compatible.");
+    return;
+  }
+  voiceStartButton.disabled = true;
+  status(voiceStatus, "Preparando la conexión segura de voz...");
+  try {
+    const credential = await api("/api/voice/token", { method: "POST", body: "{}" });
+    if (!credential.value) throw new Error("No se recibió una credencial temporal de voz.");
+    const peer = new RTCPeerConnection();
+    voicePeer = peer;
+    const audio = new Audio();
+    audio.autoplay = true;
+    voiceAudio = audio;
+    peer.addEventListener("track", event => {
+      audio.srcObject = event.streams[0] || new MediaStream([event.track]);
+      audio.play().catch(() => status(voiceStatus, "La conexión está activa. Pulsa reproducir si el móvil bloquea el audio."));
+    });
+    const microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
+    voiceMicrophone = microphone;
+    for (const track of microphone.getAudioTracks()) peer.addTrack(track, microphone);
+    const events = peer.createDataChannel("oai-events");
+    voiceEvents = events;
+    events.addEventListener("message", event => {
+      try {
+        const payload = JSON.parse(event.data);
+        if (payload.type === "error") status(voiceStatus, "La sesión de voz ha comunicado un error. Puedes seguir por escrito.");
+        else if (payload.type === "session.created" || payload.type === "session.updated") status(voiceStatus, "Alifonso está conectado. Puedes hablar con él.");
+      } catch { /* Ignore non-JSON provider events. */ }
+    });
+    events.addEventListener("open", () => {
+      status(voiceStatus, "Alifonso está conectado. Puedes hablar con él.");
+      events.send(JSON.stringify({
+        type: "conversation.item.create",
+        item: { type: "message", role: "user", content: [{ type: "input_text", text: "Preséntate brevemente como Alifonso prenzipet D'ARAGÓN y saluda con cercanía. Después espera a que la persona hable." }] }
+      }));
+      events.send(JSON.stringify({ type: "response.create" }));
+    });
+    peer.addEventListener("connectionstatechange", () => {
+      if (peer.connectionState === "connected") status(voiceStatus, "Alifonso está conectado. Puedes hablar con él.");
+      if (peer.connectionState === "failed" || peer.connectionState === "disconnected") status(voiceStatus, "La conexión de voz se ha interrumpido.");
+    });
+    const offer = await peer.createOffer();
+    await peer.setLocalDescription(offer);
+    if (peer.iceGatheringState !== "complete") {
+      await new Promise(resolve => {
+        const timeout = setTimeout(resolve, 5000);
+        peer.addEventListener("icegatheringstatechange", () => {
+          if (peer.iceGatheringState === "complete") { clearTimeout(timeout); resolve(); }
+        }, { once: false });
+      });
+    }
+    const sdpResponse = await fetch("https://api.openai.com/v1/realtime/calls", {
+      method: "POST",
+      body: peer.localDescription.sdp,
+      headers: { "Authorization": `Bearer ${credential.value}`, "Content-Type": "application/sdp" }
+    });
+    if (!sdpResponse.ok) throw new Error("El proveedor no ha podido abrir la sesión de voz (" + sdpResponse.status + ").");
+    await peer.setRemoteDescription({ type: "answer", sdp: await sdpResponse.text() });
+    voiceStopButton.disabled = false;
+  } catch (error) {
+    stopVoice();
+    status(voiceStatus, error.message || "No se pudo iniciar la voz. Puedes seguir conversando por escrito.");
+  }
 }
 function resetConversation() {
   conversationId = null; conversationLanguage = "es"; messages.replaceChildren();
@@ -234,7 +310,7 @@ $("#signup-btn").addEventListener("click", async () => {
   const { data, error } = await supabase.auth.signUp({ email, password });
   status(authStatus, error ? error.message : (data.session ? "Cuenta creada. Ya puedes conversar." : "Cuenta creada. Revisa tu correo para confirmar el registro."));
 });
-logoutButton.addEventListener("click", async () => { await supabase.auth.signOut(); resetConversation(); showAuthenticated(false); });
+logoutButton.addEventListener("click", async () => { stopVoice(); await supabase.auth.signOut(); resetConversation(); showAuthenticated(false); });\nvoiceStartButton?.addEventListener("click", startVoice);\nvoiceStopButton?.addEventListener("click", stopVoice);
 $("#new-chat").addEventListener("click", () => { resetConversation(); showTab("chat"); });
 $("#tab-chat").addEventListener("click", () => showTab("chat"));
 $("#tab-history").addEventListener("click", () => showTab("history"));
