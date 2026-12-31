@@ -138,9 +138,9 @@ async def create_voice_token(user: AuthenticatedUser = Depends(current_user)):
     language = preferences.get("language", "auto")
     voice_instructions = (
         instructions_for_mode("conversation")
-        + "\\n\\n"
+        + "\n\n"
         + instructions_for_language(language)
-        + "\\n\\nIDENTIDAD VOCAL: voz masculina joven adulta, cálida, cercana y natural; "
+        + "\n\nIDENTIDAD VOCAL: voz masculina joven adulta, cálida, cercana y natural; "
           "registro medio ligeramente grave, articulación clara, ritmo conversacional y "
           "expresividad moderada. Evita la teatralidad. Conserva la misma identidad al "
           "hablar castellano de España o aragonés altoaragonés. No finjas que el "
