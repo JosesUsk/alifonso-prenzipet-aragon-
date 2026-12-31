@@ -61,7 +61,7 @@
       <div id="messages" class="messages" aria-live="polite">
         <div class="bubble assistant">¡Buenas! Soy Alifonso. Ya estoy aquí para charlar contigo.</div>
       </div>
-      <form id="chat-form" class="composer">
+      <section class="voice-controls" aria-label="Conversación por voz"><div class="actions"><button id="voice-start" class="secondary" type="button">Hablar con Alifonso</button><button id="voice-stop" class="secondary" type="button" disabled>Terminar voz</button></div><p id="voice-status" class="status" role="status">La voz es generada por IA. El audio no se guarda.</p></section>\n      <form id="chat-form" class="composer">
         <textarea id="message" rows="2" maxlength="12000" placeholder="Escribe tu mensaje..." required></textarea>
         <button id="mic-btn" class="secondary" type="button" aria-label="Dictar mensaje" title="Dictar mensaje">🎙</button>
         <button id="send-btn" type="submit" aria-label="Enviar mensaje">Enviar</button>
