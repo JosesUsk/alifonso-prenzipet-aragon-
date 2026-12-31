@@ -21,22 +21,22 @@ Preparar una voz estable para «Alifonso prenzipet D'ARAGÓN» que pueda incorpo
 4. Si el proveedor no soporta bien el aragonés, ofrecer lectura experimental claramente identificada y conservar siempre el texto escrito.
 5. La ortografía y el léxico deben seguir `docs/LINGUISTIC-QUALITY.md`; las grabaciones de prueba se revisarán antes de aprobar la voz.
 
-## Diseño técnico independiente del proveedor
+## Diseño técnico e integración inicial con Realtime
 
-La interfaz no debe llamar directamente a un proveedor TTS ni contener claves. La integración prevista es:
+La interfaz no debe contener claves permanentes. Para conversación hablada en tiempo real, la primera integración técnica usa OpenAI Realtime mediante credenciales efímeras:
 
-- PWA autenticada -> backend FastAPI -> adaptador TTS -> proveedor seleccionado.
+- PWA autenticada -> backend FastAPI -> OpenAI Realtime client secret (efímero) -> WebRTC en el navegador.
 - Credenciales y configuración solo en variables privadas del servidor.
-- El adaptador normalizará proveedor, voz, idioma, formato, velocidad y parámetros de estilo.
-- Respuesta de audio en formato reproducible por navegadores móviles (preferencia inicial: MP3 o WAV; evaluar Opus según compatibilidad).
+- El backend mantiene la clave API permanente; el navegador recibe únicamente un token efímero con caducidad de diez minutos.
+- La sesión fija un modelo Realtime configurable y una voz candidata configurable. La voz inicial «cedar» es provisional y no se considera aprobada hasta escucharla.
 - No almacenar audio ni texto sintetizado por defecto. Si más adelante se desea guardar muestras o preferencias de voz, pedir consentimiento y ofrecer borrado.
-- Límites de tamaño, duración, frecuencia y coste por usuario; errores del proveedor no deben interrumpir el chat escrito.
+- El endpoint autenticado `POST /api/voice/token` crea el token efímero. La conexión de audio del navegador se realizará mediante WebRTC; el endpoint no almacena audio ni historial de voz.
 - No enviar al TTS recuerdos privados ni historial completo: únicamente el texto que la persona haya pedido escuchar.
 - No exponer claves, identificadores privados ni trazas internas al cliente.
 
-## Contrato de integración propuesto
+## Contrato inicial del token de voz
 
-Endpoint futuro: `POST /api/voice/speech` (requiere la misma autenticación que el chat).
+Endpoint implementado en backend: `POST /api/voice/token` (requiere la misma autenticación que el chat).
 
 Solicitud conceptual:
 - `text`: texto a pronunciar.
@@ -56,7 +56,7 @@ No se fija proveedor todavía. Antes de contratar o habilitar uno, comparar:
 - derechos de uso y condiciones para uso en una aplicación distribuida;
 - tratamiento, retención y uso de textos y audios;
 - latencia, límites, disponibilidad y coste por minuto/caracteres;
-- posibilidad de exportar muestras y conservar una configuración reproducible.
+- posibilidad de exportar muestras y conservar una configuración reproducible.\n- confirmar que la clave API del proyecto tiene acceso al modelo Realtime y comprobar costes reales.
 
 No se debe afirmar que hay un modelo de voz habilitado hasta comprobarlo en la cuenta y generar una muestra real.
 
