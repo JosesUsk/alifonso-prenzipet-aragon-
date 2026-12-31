@@ -1,11 +1,13 @@
 """Authenticated API and mobile PWA for Alifonso."""
 from datetime import datetime, timezone
+import hashlib
 from pathlib import Path
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+import httpx
 from openai import AsyncOpenAI
 from pydantic import BaseModel, Field
 
@@ -123,6 +125,68 @@ async def public_config() -> dict[str, str]:
     if not settings.supabase_url or not settings.supabase_anon_key:
         raise HTTPException(status_code=503, detail="La aplicación aún no está configurada.")
     return {"supabase_url": settings.supabase_url, "supabase_anon_key": settings.supabase_anon_key}
+
+
+@app.post("/api/voice/token", tags=["voice"])
+async def create_voice_token(user: AuthenticatedUser = Depends(current_user)):
+    """Create a short-lived Realtime client secret; the permanent API key stays server-side."""
+    settings = get_settings()
+    if not settings.openai_api_key:
+        raise HTTPException(status_code=503, detail="El motor de voz aún no está configurado.")
+
+    preferences = await Store().get_preferences(user.id)
+    language = preferences.get("language", "auto")
+    voice_instructions = (
+        instructions_for_mode("conversation")
+        + "\\n\\n"
+        + instructions_for_language(language)
+        + "\\n\\nIDENTIDAD VOCAL: voz masculina joven adulta, cálida, cercana y natural; "
+          "registro medio ligeramente grave, articulación clara, ritmo conversacional y "
+          "expresividad moderada. Evita la teatralidad. Conserva la misma identidad al "
+          "hablar castellano de España o aragonés altoaragonés. No finjas que el "
+          "aragonés está validado si la pronunciación no es segura. "
+          "Indica con naturalidad que eres una voz generada por IA si te preguntan."
+    )
+    safety_id = hashlib.sha256(f"alifonso:{user.id}".encode("utf-8")).hexdigest()
+    payload = {
+        "expires_after": {"anchor": "created_at", "seconds": 600},
+        "session": {
+            "type": "realtime",
+            "model": settings.openai_realtime_model,
+            "output_modalities": ["audio"],
+            "instructions": voice_instructions,
+            "audio": {"output": {"voice": settings.alifonso_realtime_voice}},
+        },
+    }
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            response = await client.post(
+                "https://api.openai.com/v1/realtime/client_secrets",
+                headers={
+                    "Authorization": f"Bearer {settings.openai_api_key}",
+                    "Content-Type": "application/json",
+                    "OpenAI-Safety-Identifier": safety_id,
+                },
+                json=payload,
+            )
+        if response.status_code >= 400:
+            raise HTTPException(
+                status_code=502,
+                detail="El proveedor de voz no ha aceptado la sesión. La conversación escrita sigue disponible.",
+            )
+        data = response.json()
+        token = data.get("value")
+        if not isinstance(token, str) or not token:
+            raise HTTPException(status_code=502, detail="El proveedor no devolvió un token de voz válido.")
+        return {
+            "value": token,
+            "expires_at": data.get("expires_at"),
+            "session": data.get("session"),
+        }
+    except HTTPException:
+        raise
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail="No se pudo iniciar el servicio de voz.") from exc
 
 
 @app.get("/api/modes", response_model=list[ModeInfo], tags=["assistant"])
