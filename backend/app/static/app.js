@@ -67,6 +67,7 @@ async function startVoice() {
     return;
   }
   voiceStartButton.disabled = true;
+  window.speechSynthesis?.cancel();
   status(voiceStatus, "Preparando la conexión segura de voz...");
   try {
     const credential = await api("/api/voice/token", { method: "POST", body: "{}" });
@@ -375,7 +376,7 @@ chatForm.addEventListener("submit", async event => {
   try {
     const response = await fetch("/api/agent", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${session.access_token}` }, body: JSON.stringify({ message: text, conversation_id: conversationId, mode: modeSelect.value }) });
     const result = await response.json(); if (!response.ok) throw new Error(result.detail || "No se pudo enviar el mensaje.");
-    conversationId = result.conversation_id; conversationLanguage = responseLanguage(result.reply); addBubble(result.reply, "assistant"); speak(result.reply); if (conversationLanguage !== "an") status(chatStatus, "");
+    conversationId = result.conversation_id; conversationLanguage = responseLanguage(result.reply); addBubble(result.reply, "assistant"); if (!voicePeer) speak(result.reply); if (conversationLanguage !== "an") status(chatStatus, "");
   } catch (error) { status(chatStatus, error.message || "Error de conexión."); }
   finally { sendButton.disabled = false; messageInput.focus(); }
 });
