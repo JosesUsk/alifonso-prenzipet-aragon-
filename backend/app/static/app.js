@@ -4,7 +4,9 @@ const $ = (selector) => document.querySelector(selector);
 const authPanel = $("#auth-panel"), chatPanel = $("#chat-panel"), authForm = $("#auth-form");
 const authStatus = $("#auth-status"), chatStatus = $("#chat-status"), logoutButton = $("#logout");
 const messages = $("#messages"), chatForm = $("#chat-form"), messageInput = $("#message");
-const sendButton = $("#send-btn"), micButton = $("#mic-btn"), modeSelect = $("#mode");\nconst voiceStartButton = $("#voice-start"), voiceStopButton = $("#voice-stop"), voiceStatus = $("#voice-status");\nlet voicePeer = null, voiceMicrophone = null, voiceEvents = null, voiceAudio = null;
+const sendButton = $("#send-btn"), micButton = $("#mic-btn"), modeSelect = $("#mode");
+const voiceStartButton = $("#voice-start"), voiceStopButton = $("#voice-stop"), voiceStatus = $("#voice-status");
+let voicePeer = null, voiceMicrophone = null, voiceEvents = null, voiceAudio = null;
 let supabase, conversationId = null, activeTab = "chat", languagePreference = "auto", conversationLanguage = "es";
 
 function status(node, text) { if (node) node.textContent = text || ""; }
@@ -310,7 +312,9 @@ $("#signup-btn").addEventListener("click", async () => {
   const { data, error } = await supabase.auth.signUp({ email, password });
   status(authStatus, error ? error.message : (data.session ? "Cuenta creada. Ya puedes conversar." : "Cuenta creada. Revisa tu correo para confirmar el registro."));
 });
-logoutButton.addEventListener("click", async () => { stopVoice(); await supabase.auth.signOut(); resetConversation(); showAuthenticated(false); });\nvoiceStartButton?.addEventListener("click", startVoice);\nvoiceStopButton?.addEventListener("click", stopVoice);
+logoutButton.addEventListener("click", async () => { stopVoice(); await supabase.auth.signOut(); resetConversation(); showAuthenticated(false); });
+voiceStartButton?.addEventListener("click", startVoice);
+voiceStopButton?.addEventListener("click", stopVoice);
 $("#new-chat").addEventListener("click", () => { resetConversation(); showTab("chat"); });
 $("#tab-chat").addEventListener("click", () => showTab("chat"));
 $("#tab-history").addEventListener("click", () => showTab("history"));
