@@ -77,7 +77,7 @@ pytest
 
 ## Funciones todavía pendientes
 
-El repositorio no equivale todavía a una aplicación publicada. Falta aplicar el SQL actualizado en tu Supabase, configurar los secretos privados, desplegar en Render y verificar el servicio con sesiones reales. La integración WebRTC/Reatime está añadida al código, pero no se ha probado con credenciales reales ni desplegado. Falta validar la disponibilidad del modelo en la clave API, escuchar y aprobar la voz castellana, y revisar el altoaragonés con hablantes competentes. También quedan pendientes la memoria automática asistida con revisión y consentimiento, controles completos de privacidad en pantalla, notificaciones autorizadas, retrato maestro, sincronización labial/Live2D y APK Android firmado. El workflow de GitHub Actions comprueba pruebas de Python, sintaxis Python y JavaScript, sintaxis SQL y construcción del contenedor Docker.
+El repositorio no equivale todavía a una aplicación publicada. Falta aplicar el SQL actualizado en tu Supabase, configurar los secretos privados, desplegar en Render y verificar el servicio con sesiones reales. La integración WebRTC/Realtime está añadida al código, pero no se ha probado con credenciales reales ni desplegado. Falta validar la disponibilidad del modelo en la clave API, escuchar y aprobar la voz castellana, y revisar el altoaragonés con hablantes competentes. También quedan pendientes la memoria automática asistida con revisión y consentimiento, controles completos de privacidad en pantalla, notificaciones autorizadas, retrato maestro, sincronización labial/Live2D y APK Android firmado. El workflow de GitHub Actions comprueba pruebas de Python, sintaxis Python y JavaScript, sintaxis SQL y construcción del contenedor Docker.
 
 
 ### Retrato oficial
