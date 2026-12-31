@@ -16,7 +16,7 @@ Este repositorio contiene una primera versión PWA/backend que incorpora en cód
 - Diario del príncipe: cinco categorías, versiones, selección de versión vigente, borrado y exportación.
 - Consentimiento expreso y fechado para recuerdos y entradas del diario marcados como delicados.
 - Preferencias privadas en la API, esquema SQL con RLS y operaciones transaccionales versionadas.
-- Lectura y dictado en castellano mediante las capacidades del navegador; el altoaragonés permanece en texto hasta disponer de voz y reconocimiento validados para esa variedad.
+- Controles de conversación por voz en la PWA backend mediante WebRTC y OpenAI Realtime; el backend crea tokens efímeros y nunca expone la clave API permanente. La voz candidata inicial es configurable y aún debe validarse auditivamente.
 - Preferencia de idioma automática, castellano o altoaragonés, aplicada a las instrucciones del asistente.
 - Criterios de calidad lingüística y fuentes de referencia documentados en `docs/LINGUISTIC-QUALITY.md`.
 - Plantilla de despliegue Render, Dockerfile y workflow de comprobaciones.
@@ -44,7 +44,7 @@ La API local se sirve en `http://127.0.0.1:8000`; documentación interactiva en 
 Configura estas variables en el entorno privado del servidor (no en el frontend):
 
 - `OPENAI_API_KEY`: clave de OpenAI API.
-- `OPENAI_MODEL`: modelo disponible en la cuenta.
+- `OPENAI_MODEL`: modelo disponible en la cuenta.\n- `OPENAI_REALTIME_MODEL`: modelo de voz Realtime (por defecto `gpt-realtime-2.1-mini`).\n- `ALIFONSO_REALTIME_VOICE`: voz Realtime candidata (por defecto `cedar`; no está aprobada hasta escucharla).
 - `SUPABASE_URL`: URL del proyecto Supabase.
 - `SUPABASE_ANON_KEY`: clave pública usada para verificar sesiones con Supabase Auth.
 - `SUPABASE_SERVICE_ROLE_KEY`: clave privilegiada, exclusivamente en backend y nunca en GitHub ni en el navegador.
@@ -77,7 +77,7 @@ pytest
 
 ## Funciones todavía pendientes
 
-El repositorio no equivale todavía a una aplicación publicada. Falta aplicar el SQL actualizado en tu Supabase, configurar los secretos privados, desplegar en Render y verificar el servicio con sesiones reales. La voz actual depende del navegador y no es una voz masculina personalizada ni conversación de audio en tiempo real; no se presenta la síntesis castellana como voz altoaragonesa. También quedan pendientes la memoria automática asistida con revisión y consentimiento, controles completos de privacidad en pantalla, notificaciones autorizadas, retrato maestro, sincronización labial/Live2D y APK Android firmado. El workflow de GitHub Actions comprueba pruebas de Python, sintaxis Python y JavaScript, sintaxis SQL y construcción del contenedor Docker.
+El repositorio no equivale todavía a una aplicación publicada. Falta aplicar el SQL actualizado en tu Supabase, configurar los secretos privados, desplegar en Render y verificar el servicio con sesiones reales. La integración WebRTC/Reatime está añadida al código, pero no se ha probado con credenciales reales ni desplegado. Falta validar la disponibilidad del modelo en la clave API, escuchar y aprobar la voz castellana, y revisar el altoaragonés con hablantes competentes. También quedan pendientes la memoria automática asistida con revisión y consentimiento, controles completos de privacidad en pantalla, notificaciones autorizadas, retrato maestro, sincronización labial/Live2D y APK Android firmado. El workflow de GitHub Actions comprueba pruebas de Python, sintaxis Python y JavaScript, sintaxis SQL y construcción del contenedor Docker.
 
 
 ### Retrato oficial
