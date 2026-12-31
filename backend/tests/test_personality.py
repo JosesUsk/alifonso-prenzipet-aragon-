@@ -167,3 +167,12 @@ def test_unknown_language_preference_falls_back_to_automatic():
     from app.personality import instructions_for_language
 
     assert instructions_for_language("fr") == instructions_for_language("auto")
+
+
+def test_voice_token_endpoint_requires_an_authenticated_session():
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    response = TestClient(app).post("/api/voice/token")
+    assert response.status_code == 401
+    assert response.headers["cache-control"] == "no-store"
