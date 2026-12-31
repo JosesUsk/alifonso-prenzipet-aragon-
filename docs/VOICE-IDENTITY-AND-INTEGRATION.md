@@ -2,16 +2,16 @@
 
 ## Objetivo
 
-Preparar una voz estable para «Alifonso prenzipet D'ARAGÓN» que pueda incorporarse al backend y a la PWA sin atar el proyecto a un proveedor TTS concreto antes de elegirlo y validar su calidad.
+Preparar una voz estable para «Alifonso prenzipet D'ARAGÓN» e incorporarla a su aplicación sin comprometer la privacidad ni depender de una voz provisional no validada.
 
 ## Identidad vocal aprobada
 
 - Voz masculina joven adulta (aprox. 20–25 años en percepción), cálida y cercana.
-- Registro medio con un matiz ligeramente grave; articulación clara y natural.
+- Registro medio con matiz ligeramente grave; articulación clara y natural.
 - Personalidad alegre, educada, curiosa e inteligente; humor sutil.
-- Expresividad moderada: sonrisa audible cuando encaje, pausas naturales y respiración discreta. Evitar teatralidad, caricatura o locución publicitaria.
-- Mantener la misma identidad reconocible al hablar castellano de España y al leer aragonés altoaragonés.
-- No imitar ni clonar la voz de una persona real sin autorización verificable.
+- Expresividad moderada, pausas naturales y respiración discreta. Evitar teatralidad y locución publicitaria.
+- Mantener la misma identidad reconocible en castellano de España y aragonés altoaragonés.
+- No clonar ni imitar la voz de una persona real sin autorización verificable.
 
 ## Idiomas y honestidad lingüística
 
@@ -19,54 +19,50 @@ Preparar una voz estable para «Alifonso prenzipet D'ARAGÓN» que pueda incorpo
 2. Aragonés: objetivo altoaragonés, con pronunciación y prosodia revisadas por hablantes competentes.
 3. No presentar una voz castellana leyendo texto aragonés como una voz aragonesa validada.
 4. Si el proveedor no soporta bien el aragonés, ofrecer lectura experimental claramente identificada y conservar siempre el texto escrito.
-5. La ortografía y el léxico deben seguir `docs/LINGUISTIC-QUALITY.md`; las grabaciones de prueba se revisarán antes de aprobar la voz.
+5. Seguir los criterios de `docs/LINGUISTIC-QUALITY.md`; las muestras aragonesas se revisan antes de aprobarlas.
 
-## Diseño técnico e integración inicial con Realtime
+## Decisión técnica inicial
 
-La interfaz no debe contener claves permanentes. Para conversación hablada en tiempo real, la primera integración técnica usa OpenAI Realtime mediante credenciales efímeras:
+Se elige OpenAI Realtime como primera vía de prueba porque el backend ya contempla una clave de OpenAI API y Realtime permite conversación hablada de baja latencia. No hace falta contratar otro proveedor TTS para empezar la validación.
 
-- PWA autenticada -> backend FastAPI -> OpenAI Realtime client secret (efímero) -> WebRTC en el navegador.
-- Credenciales y configuración solo en variables privadas del servidor.
-- El backend mantiene la clave API permanente; el navegador recibe únicamente un token efímero con caducidad de diez minutos.
-- La sesión fija un modelo Realtime configurable y una voz candidata configurable. La voz inicial «cedar» es provisional y no se considera aprobada hasta escucharla.
-- No almacenar audio ni texto sintetizado por defecto. Si más adelante se desea guardar muestras o preferencias de voz, pedir consentimiento y ofrecer borrado.
-- El endpoint autenticado `POST /api/voice/token` crea el token efímero. La conexión de audio del navegador se realizará mediante WebRTC; el endpoint no almacena audio ni historial de voz.
-- No enviar al TTS recuerdos privados ni historial completo: únicamente el texto que la persona haya pedido escuchar.
-- No exponer claves, identificadores privados ni trazas internas al cliente.
+La API Speech clásica no se usará en una integración nueva: la documentación oficial anuncia el apagado de `tts-1`, `tts-1-hd` y `gpt-4o-mini-tts` para el 6 de enero de 2027 y recomienda migrar las integraciones nuevas a Realtime.
 
-## Contrato inicial del token de voz
+- Modelo inicial configurable: `gpt-realtime-2.1-mini`.
+- Voz candidata inicial configurable: `cedar`.
+- «Cedar» es solo una candidata técnica; no está aprobada como identidad final hasta que el usuario escuche y valide una muestra.
+- La documentación del proveedor advierte que sus voces integradas están optimizadas principalmente para inglés. La naturalidad del castellano y, especialmente, la pronunciación altoaragonesa deben comprobarse empíricamente.
 
-Endpoint implementado en backend: `POST /api/voice/token` (requiere la misma autenticación que el chat).
+## Arquitectura y seguridad
 
-Solicitud conceptual:
-- `text`: texto a pronunciar.
-- `language`: `es-ES` o `an-ES` (altoaragonés; etiqueta interna provisional, no garantía de soporte del proveedor).
-- `style`: `warm-conversational`.
-- `format`: formato de audio permitido.
+- PWA autenticada -> backend FastAPI -> creación de credencial efímera -> conexión WebRTC del navegador.
+- La clave API permanente permanece exclusivamente en el servidor.
+- El endpoint autenticado `POST /api/voice/token` crea una credencial efímera con caducidad de diez minutos y devuelve solo el token y los datos de sesión necesarios.
+- Se asocia un identificador de seguridad seudonimizado y estable a la creación de la sesión.
+- No almacenar audio ni transcripciones por defecto. No enviar recuerdos privados ni historial completo de chat a la sesión de voz.
+- Los fallos de voz no deben interrumpir el chat escrito.
+- La interfaz debe informar de que la voz es generada por IA.
+- Modelo y voz se configuran mediante variables privadas `OPENAI_REALTIME_MODEL` y `ALIFONSO_REALTIME_VOICE`; no se guardan secretos en GitHub.
 
-Respuesta satisfactoria: audio binario con tipo MIME correcto y cabeceras privadas/no-cache. Respuesta no satisfactoria: error JSON seguro; el chat escrito seguirá disponible.
+## Estado de implementación
 
-Este contrato es una especificación, no un endpoint desplegado. No se debe mostrar un control de reproducción funcional hasta que el servicio esté implementado y probado.
+- [x] Identidad vocal y preferencias documentadas.
+- [x] Variables de configuración para modelo Realtime y voz candidata.
+- [x] Endpoint autenticado de backend `POST /api/voice/token`.
+- [x] Token efímero de diez minutos; la clave permanente no se devuelve.
+- [ ] Cliente WebRTC en la PWA: conexión, reproducción, micrófono, botón para finalizar y limpieza de recursos.
+- [ ] Prueba con la clave API y el proyecto Supabase/Render reales.
+- [ ] Escucha y selección de voz castellana.
+- [ ] Revisión de pronunciación altoaragonesa con hablantes competentes.
 
-## Selección del proveedor
-
-No se fija proveedor todavía. Antes de contratar o habilitar uno, comparar:
-- soporte real de español de España y, por separado, de aragonés;
-- naturalidad, estabilidad de identidad y control de expresividad;
-- derechos de uso y condiciones para uso en una aplicación distribuida;
-- tratamiento, retención y uso de textos y audios;
-- latencia, límites, disponibilidad y coste por minuto/caracteres;
-- posibilidad de exportar muestras y conservar una configuración reproducible.\n- confirmar que la clave API del proyecto tiene acceso al modelo Realtime y comprobar costes reales.
-
-No se debe afirmar que hay un modelo de voz habilitado hasta comprobarlo en la cuenta y generar una muestra real.
+El endpoint está en el repositorio, pero no está desplegado ni se ha probado con credenciales reales. No se debe mostrar la voz como funcional hasta completar las tareas pendientes.
 
 ## Pruebas de aceptación
 
-1. Pronunciar el mismo texto varias veces sin cambios arbitrarios de identidad.
-2. Conversación castellana breve, preguntas, números, nombres propios y topónimos aragoneses.
+1. La misma voz debe conservar identidad y estabilidad en varias sesiones.
+2. Conversación castellana: saludos, preguntas, números, nombres propios y topónimos aragoneses.
 3. Muestra altoaragonesa revisada por hablantes competentes; anotar variantes y correcciones.
 4. Escucha en Android con altavoz y auriculares.
-5. Medir latencia y coste; verificar que los fallos de audio no bloquean la conversación escrita.
+5. Medir latencia y coste; comprobar que los fallos de audio no bloquean el chat escrito.
 6. Confirmar que no se filtran claves ni se guardan audios sin autorización.
 
 ## Guiones de referencia
@@ -80,12 +76,3 @@ No se debe afirmar que hay un modelo de voz habilitado hasta comprobarlo en la c
 «¡Buenas! ¿Qué tal vas? Yo soi Alifonso, prenzipet d'Aragón. ¡Qué goyo poder charrar con tú! M'encanta conoixer istorias, aprender cosas nuevas y descubrir os secretos d'ista tierra nuestra. Aragón ye una tierra con muita historia y cultura, y una luenga que caleba cuidar y mantener viva. ¿Empecipiamos una aventura chuntos?»
 
 Este segundo guion es una base de prueba, no una certificación de corrección dialectal. Debe revisarse con fuentes y hablantes antes de generar la muestra definitiva.
-
-## Estado
-
-- Identidad vocal y preferencias: definidas a partir de las decisiones del proyecto.
-- Especificación técnica: documentada.
-- Proveedor TTS: pendiente de disponibilidad, evaluación y elección.
-- Muestras de audio: no generadas todavía.
-- Endpoint y reproductor: pendientes de implementación y pruebas.
-- Voz altoaragonesa: pendiente de validación humana.
