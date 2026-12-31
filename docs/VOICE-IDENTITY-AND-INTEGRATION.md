@@ -49,7 +49,7 @@ La API Speech clásica no se usará en una integración nueva: la documentación
 - [x] Variables de configuración para modelo Realtime y voz candidata.
 - [x] Endpoint autenticado de backend `POST /api/voice/token`.
 - [x] Token efímero de diez minutos; la clave permanente no se devuelve.
-- [ ] Cliente WebRTC en la PWA: conexión, reproducción, micrófono, botón para finalizar y limpieza de recursos.
+- [x] Cliente WebRTC en la PWA: conexión, reproducción, micrófono, botón para finalizar y limpieza de recursos (pendiente de prueba real).
 - [ ] Prueba con la clave API y el proyecto Supabase/Render reales.
 - [ ] Escucha y selección de voz castellana.
 - [ ] Revisión de pronunciación altoaragonesa con hablantes competentes.
